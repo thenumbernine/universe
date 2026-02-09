@@ -1,8 +1,8 @@
 import {vec3, quat} from '/js/gl-matrix-3.4.1/index.js';
 import {assertExists, getIDs, removeFromParent, show, hide, hidden, preload, asyncfor} from '/js/util.js';
 import {appendChildren, A, Br, Canvas, Div, Dom, Img, Input, Progress, Span} from '/js/dom.js';
-import {GLUtil} from '/js/gl-util.js';
-import {makeGradient} from '/js/gl-util-Gradient.js';
+import {GLUtil} from '/js/gl/gl.js';
+import {makeGradient} from '/js/gl/Gradient.js';
 import {Mouse3D} from '/js/mouse3d.js';
 const ids = getIDs();
 const urlparams = new URLSearchParams(location.search);
