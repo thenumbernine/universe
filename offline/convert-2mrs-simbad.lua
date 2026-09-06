@@ -50,25 +50,25 @@ io.stderr:write('querying ids from '..startIndex..' to '..endIndex..'\n')
 --io.stderr:write('querying batch: '..catIDBatch:concat(', ')..'\n')
 	local fixedCatIDBatch = catIDBatch:map(function(id)
 		id = altNames[id] or id
-	
+
 		id = id:match('(.*)_NED%d%d$') or id	-- remove _NED## suffix
 		id = id:match('(.*)_NOTES%d%d$') or id	-- remove _NOTES## suffix
 
 		local zeros, mid = id:match('^MESSIER_(0*)(%d%d-)$')
 		if mid then return 'M '..(' '):rep(#zeros)..mid end
-		
+
 		local zeros, ngcid = id:match('^NGC_(0*)(%d[0-9,A-Z]-)$')
 		if ngcid then return'NGC  '..(' '):rep(#zeros)..ngcid end
-		
+
 		local nid = id:match('^N(%d+)$')
 		if nid then return 'NGC  '..nid end
 
 		local zeros, icid = id:match('^IC_(0*)(%d[0-9,A-Z]-)$')
 		if icid then return 'IC '..(' '):rep(#zeros)..icid end
-		
+
 		local zeros, ugcid = id:match('^UGC_(0*)(%d%d-)$')
 		if ugcid then return 'UGC '..(' '):rep(#zeros)..ugcid end
-		
+
 		local ugcaid = id:match('^UGCA_(%d+)$')
 		if ugcaid then return 'UGCA '..ugcaid end
 
@@ -133,7 +133,7 @@ for i=1,#entries,batchSize do
 io.stderr:write('querying ids from '..startIndex..' to '..endIndex..'\n')
 
 	local query = "select oid,ra,dec from BASIC where oid in ("
-		..oidBatch:filter(function(oid) return type(oid) == 'number' end):concat', '..")"
+		..oidBatch:filteri(function(oid) return type(oid) == 'number' end):concat', '..")"
 	local results = querySimbad(query)
 	local raDecForOIDs = {}
 	for j,row in ipairs(results.data) do
@@ -169,12 +169,12 @@ for i=1,#entries,batchSize do
 io.stderr:write('querying ids from '..startIndex..' to '..endIndex..'\n')
 
 	local results = querySimbad("select oidref,dist,unit,minus_err,plus_err from mesDistance where oidref in ("
-		..oidBatch:filter(function(oid) return type(oid) == 'number' end):concat', '..")")
+		..oidBatch:filteri(function(oid) return type(oid) == 'number' end):concat', '..")")
 	local distsForOIDs = {}
 	for j,row in ipairs(results.data) do
 		local oid = row[1]
 		if not distsForOIDs[oid] then distsForOIDs[oid] = table() end
-		
+
 		-- convert to common units
 		local s = inMpc[row[3]:trim():lower()] or error("failed to convert units "..tostring(row[3]))
 		local dist = assert(row[2], "better have distance") * s
@@ -202,7 +202,7 @@ io.stderr:write('querying ids from '..startIndex..' to '..endIndex..'\n')
 					end
 				end)
 				entry.dist = distsForOID[1].dist
-			end	
+			end
 		end
 	end
 end
