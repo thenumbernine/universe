@@ -1,6 +1,6 @@
 #!/usr/bin/env luajit
 --[[
-here's my attempt at the FOG removal 
+here's my attempt at the FOG removal
 courtesy of OpenCL and LuaJIT
 --]]
 require 'ext'
@@ -15,7 +15,7 @@ local glreport = require 'gl.report'
 local GLProgram = require 'gl.program'
 local clnumber = require 'cl.obj.number'
 local CLEnv = require 'cl.obj.env'
-	
+
 local c = 299792.458	--km/s
 local H0 = 69.32	--km/s/Mpc
 
@@ -46,9 +46,9 @@ SubbaRao says b_perp = 1/8 b_par
 n_g = 0.00673 to 0.02434
 
 the 2008 SubbaRao paper has all sorts of symbol screwups (swapping perpendicul for parallel, swapping + and - ...)
-so I'm just going by intuition here ... 
+so I'm just going by intuition here ...
 ...parallel distance would be difference in r's, i.e. difference in redshifts
-...perpendicular distance would be r theta, where r = .5 (r1 + r2), and theta ~ sin theta at close distances, so (r1 + r2) (.5 theta) ~ (r1 + r2) sin(.5 theta), which can be represented as a half angle of the sin written wrt the dot product 
+...perpendicular distance would be r theta, where r = .5 (r1 + r2), and theta ~ sin theta at close distances, so (r1 + r2) (.5 theta) ~ (r1 + r2) sin(.5 theta), which can be represented as a half angle of the sin written wrt the dot product
 ...and the perpendicular distance should be 1/8th the parallel distance so clusters form greater in the radial direction
 D_perp_ij = (c/H0) (z_i + z_j) sin (theta_ij / 2)
 D_par_ij = (c/H0) |z_i - z_j|
@@ -82,7 +82,7 @@ function doClusteringOnCPU()
 	local zmin, zmax, zbins = 0, c / H0, 500
 	local ramin, ramax, rabins = 0, 360, math.floor(360*.9)
 	local decmin, decmax, decbins = -90, 90, math.floor(180*.9)
-	
+
 	local dz = (zmax - zmin) / zbins
 	-- note ra and dec are still in degrees
 	local dra = (ramax - ramin) / rabins
@@ -109,7 +109,7 @@ function doClusteringOnCPU()
 		end
 	end
 	print('...took '..(os.clock() - startTime)..' seconds')
-	
+
 	local totalBins = 0
 	-- distribution of each, binned
 	local zDist = {}
@@ -129,11 +129,11 @@ function doClusteringOnCPU()
 				local binIndex = zi + zbins * (rai + rabins * deci)
 				local thisBin = bins[binIndex]
 				if thisBin then
-					
+
 					-- for point in this bin
 					for _,i in ipairs(thisBin) do
 						-- for each other point in this bin and neighbors (considering appropriate radial and z distances)
-						
+
 						-- how many dz's does D_par_threshold span?  probably 1
 						local dzj = math.ceil(D_par_threshold / dz)
 						local draj = math.ceil(D_perp_threshold / dra)
@@ -169,8 +169,8 @@ end
 												local D_par = math.abs(pi_z - pj_z)		-- 2006 Berlind says -, 2008 SubbaRao says +
 												if D_par <= D_par_threshold then
 													local pi_xyz, pj_xyz = cpuPtsXYZBuf[i], cpuPtsXYZBuf[j]
-													local dot = pi_xyz.x * pj_xyz.x 
-														+ pi_xyz.y * pj_xyz.y 
+													local dot = pi_xyz.x * pj_xyz.x
+														+ pi_xyz.y * pj_xyz.y
 														+ pi_xyz.z * pj_xyz.z
 													dot = math.clamp(dot, -1, 1)
 													local halfsinthSq = math.abs(.5 * (1 - dot))
@@ -179,7 +179,7 @@ end
 													if D_perpSq < D_perp_threshold * D_perp_threshold then
 														-- WE'RE LINKED
 														local ci = clusterID[i]
-														local cj = clusterID[j] 
+														local cj = clusterID[j]
 														if ci == 0
 														and cj == 0
 														then
@@ -187,7 +187,7 @@ end
 															nextClusterID = nid + 1
 															clusterID[i] = nid
 															clusterID[j] = nid
-														elseif ci ~= 0 
+														elseif ci ~= 0
 														and cj == 0
 														then
 															clusterID[j] = ci
@@ -195,9 +195,9 @@ end
 														and ci == 0
 														then
 															clusterID[i] = cj
-														elseif ci ~=0 
+														elseif ci ~=0
 														and cj ~= 0
-														and ci ~= cj 
+														and ci ~= cj
 														then
 															-- hmm, merge two clusters ...
 															-- get rid of the larger number ... (so the other doesn't become invalidated)
@@ -227,7 +227,7 @@ end
 
 					-- count distributions:
 --					print(binIndex, thisBin)
-					totalBins = totalBins + 1 
+					totalBins = totalBins + 1
 					zDist[zi] = (zDist[zi] or 0) + #thisBin
 					raDist[rai] = (raDist[rai] or 0) + #thisBin
 					decDist[deci] = (decDist[deci] or 0) + #thisBin
@@ -238,7 +238,7 @@ end
 
 	print('made '..nextClusterID..' clusters')
 	-- now give each cluster a random color
-	local colors = range(0,nextClusterID):map(function(k) 
+	local colors = range(0,nextClusterID):map(function(k)
 		return vec3f(math.random(), math.random(), math.random()):normalize(), k
 	end)
 	for i=0,n-1 do
@@ -249,7 +249,7 @@ end
 		end
 	end
 	print('...took '..(os.clock() - startTime)..' seconds')
-	
+
 	print()
 
 	print('z dist')
@@ -266,9 +266,9 @@ end
 	for deci=0,decbins-1 do
 		print(deci, decDist[deci])
 	end
-						
 
-	print('total bins', totalBins) 
+
+	print('total bins', totalBins)
 end
 
 local GPUClustering = class()
@@ -283,7 +283,7 @@ function GPUClustering:init()
 		argsIn = {clPtsXYZBuf, {name='startIndex', type='int'}},
 		argsOut = {clColorBuf},
 		body = template([[
-#if 0	
+#if 0
 	for (int neighbor = startIndex; neighbor < startIndex + <?=self.indexStep?> && neighbor < size.x; ++neighbor) {
 #endif
 #if 1	//let each point start at itself
@@ -293,7 +293,7 @@ function GPUClustering:init()
 		if (index == neighbor) continue;
 		real4 pi = pts[index];
 		real4 pj = pts[neighbor];
-		
+
 		real pi_z = pi.w;
 		real pj_z = pj.w;
 		if (pi_z < <?=clnumber(redshiftMin)?> || pj_z < <?=clnumber(redshiftMin)?>) continue;
@@ -303,7 +303,7 @@ function GPUClustering:init()
 			real dot = pi.x * pj.x + pi.y * pj.y + pi.z * pj.z;
 			dot = clamp(dot, -1., 1.);
 			real halfsinthSq = fabs(.5 * (1. - dot));
-			
+
 			real D_perpSq = pi_z + pj_z; D_perpSq *= D_perpSq * halfsinthSq;
 			if (D_perpSq < <?=clnumber(D_perp_threshold * D_perp_threshold)?>) {
 				if (index > neighbor) {
@@ -331,8 +331,8 @@ function resetClusters()
 			cpuColorBuf[i].s[j] = math.random()
 		end
 	end
-	
-	clColorBuf:fromCPU(cpuColorBuf) 
+
+	clColorBuf:fromCPU(cpuColorBuf)
 
 	gl.glBindBuffer(gl.GL_ARRAY_BUFFER, glColorBufID[0])
 	local glColorBufMap = gl.glMapBuffer(gl.GL_ARRAY_BUFFER, gl.GL_WRITE_ONLY)
@@ -419,7 +419,7 @@ typedef _<?=env.real?>3 real3;
 
 	clPtsXYZBuf = env:buffer{name='pts', type='real4', data=cpuPtsXYZBuf}
 
-	-- based on cluster 
+	-- based on cluster
 	cpuColorBuf = ffi.new('_float3[?]', n)
 	for i=0,n-1 do
 		for j=0,2 do
@@ -428,7 +428,7 @@ typedef _<?=env.real?>3 real3;
 	end
 
 	--doClusteringOnCPU()
-	gpuClustering = GPUClustering()	
+	gpuClustering = GPUClustering()
 
 	--[[
 	TODO
@@ -451,7 +451,7 @@ typedef _<?=env.real?>3 real3;
 	gl.glBufferData(gl.GL_ARRAY_BUFFER, n*ffi.sizeof'real4', cpuPtsXYZBuf, gl.GL_STATIC_DRAW)
 	gl.glBindBuffer(gl.GL_ARRAY_BUFFER, 0)
 	--refreshPoints()
-	
+
 	gl.glGenBuffers(1, glColorBufID)
 	gl.glBindBuffer(gl.GL_ARRAY_BUFFER, glColorBufID[0])
 	gl.glBufferData(gl.GL_ARRAY_BUFFER, n*ffi.sizeof'_float3', cpuColorBuf, gl.GL_DYNAMIC_DRAW)
@@ -488,14 +488,14 @@ local alphaValue = ffi.new('float[1]', 1)
 local pointSize = ffi.new('float[1]', 1)
 local runGPUClustering = ffi.new('bool[1]', false)
 function App:update()
-	if runGPUClustering[0] then	
+	if runGPUClustering[0] then
 		gpuClustering:update()
 	end
 
-	gl.glClear(bit.bor(gl.GL_DEPTH_BUFFER_BIT, gl.GL_COLOR_BUFFER_BIT))
-	
+	gl.glClear(gl.GL_DEPTH_BUFFER_BIT | gl.GL_COLOR_BUFFER_BIT)
+
 	gl.glBlendFunc(gl.GL_SRC_ALPHA, gl.GL_ONE)
-	if useAlpha[0] then 
+	if useAlpha[0] then
 		gl.glEnable(gl.GL_BLEND)
 	end
 
@@ -505,27 +505,27 @@ function App:update()
 
 	gl.glEnableClientState(gl.GL_VERTEX_ARRAY)
 	gl.glEnableClientState(gl.GL_COLOR_ARRAY)
-	
+
 	gl.glBindBuffer(gl.GL_ARRAY_BUFFER, glColorBufID[0])
 	gl.glColorPointer(3, gl.GL_FLOAT, 0, nil)	-- call every frame
-	
+
 	gl.glBindBuffer(gl.GL_ARRAY_BUFFER, glPtsXYZBufID[0])
 	gl.glVertexPointer(4, gl.GL_DOUBLE, 0, nil)	-- call every frame
-	
+
 	gl.glBindBuffer(gl.GL_ARRAY_BUFFER, 0)
-	
+
 	sphereCoordShader:use()
 	gl.glUniform1f(sphereCoordShader.uniforms.alpha.loc, alphaValue[0])
 	gl.glDrawArrays(gl.GL_POINTS, 0, n)
 	sphereCoordShader:useNone()
-	
+
 	gl.glDisableClientState(gl.GL_VERTEX_ARRAY)
 	gl.glDisableClientState(gl.GL_COLOR_ARRAY)
-	
+
 	gl.glPointSize(1)
-	
+
 	gl.glDisable(gl.GL_BLEND)
-	
+
 	glreport'here'
 	App.super.update(self)
 end
@@ -537,13 +537,13 @@ function App:updateGUI()
 	ig.igCheckbox('blend', useAlpha)
 	ig.igSliderFloat('alpha value', alphaValue, 0, 1, '%.3f', 10)
 	ig.igCheckbox('run gpu clustering', runGPUClustering)
-	ig.igText('gpu clustering index: '..gpuClustering.startIndex)	
-	
+	ig.igText('gpu clustering index: '..gpuClustering.startIndex)
+
 	int[0] = gpuClustering.indexStep
 	if ig.igInputInt('gpu clustering step', int) then
 		gpuClustering.indexStep = int[0]
 	end
-	
+
 	float[0] = D_par_threshold
 	if ig.igInputFloat('parallel threshold', float) then
 		D_par_threshold = float[0]
@@ -553,7 +553,7 @@ function App:updateGUI()
 	if ig.igInputFloat('perpendicular threshold', float) then
 		D_perp_threshold = float[0]
 	end
-	
+
 	if ig.igButton'reset clusters' then
 		resetClusters()
 	end
